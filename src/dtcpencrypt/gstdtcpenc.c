@@ -107,7 +107,7 @@ static void putPmtByte( GstDtcpEnc * filter, unsigned char* pmt, int* index, uns
       GST_INFO_OBJECT(filter, "putPmtByte :: pmt data exceeded %d bytes (index-%d) so continuing with sencond ts packet...\n", filter->tspacketsize, *index);
       pmt += filter->tspacketsize;
       pmt[0+ttsSize]= 0x47;
-      pmt[1+ttsSize]= 0x20;
+      //CID 18521: Unused value (UNUSED_VALUE)
       pmt[1+ttsSize]= (unsigned char) ((pmtPid >> 8) & 0x1F);
       pmt[2+ttsSize]= (unsigned char) (0xFF & pmtPid);
       pmt[3+ttsSize]= 0x10;  // 2 bits Scrambling = no; 2 bits adaptation field = no adaptation; 4 bits continuity counter
@@ -742,7 +742,7 @@ static gboolean gst_dtcp_enc_generate_pmt( GstDtcpEnc *filter,
    pmtPacket[16+ttsSize]= 0x00; //pgm info length.
 
    pmtPacket[16+ttsSize]= dtcpDescSize & 0xFF; // Since desc_size is 6(110) only last 4 bits
-   pmtPacket[16+ttsSize]= dtcpDescSize;
+   //CID 18210: Unused value (UNUSED_VALUE)
 
    //DTCP_descriptor...
    pmtPacket[17+ttsSize] = 0x88; //descriptor_tag
@@ -1254,6 +1254,11 @@ gst_dtcp_enc_chain (GstPad * pad, GstBuffer * buf)
 #endif
 {
   GstDtcpEnc *filter = NULL;
+  //CID 28360: Branch past initialization (PW.BRANCH_PAST_INITIALIZATION)
+  GstBuffer *dtcpHeaderBuf = NULL;
+  GstBuffer *dtcpDataBuf = NULL;
+  GstBuffer *dtcpDataBuf2 = NULL;
+  GstBufferList *bufferlist_to_send = NULL;
 #ifdef USE_GST1
   GstMapInfo map;
 #endif
@@ -1435,10 +1440,7 @@ gst_dtcp_enc_chain (GstPad * pad, GstBuffer * buf)
     filter->isFirstPacket = FALSE;
   }
 
-  GstBuffer *dtcpHeaderBuf = NULL;
-  GstBuffer *dtcpDataBuf = NULL;
-  GstBuffer *dtcpDataBuf2 = NULL;
-  GstBufferList *bufferlist_to_send = gst_buffer_list_new();
+  bufferlist_to_send = gst_buffer_list_new();
 #ifndef USE_GST1
   GstBufferListIterator *it = gst_buffer_list_iterate (bufferlist_to_send);
 

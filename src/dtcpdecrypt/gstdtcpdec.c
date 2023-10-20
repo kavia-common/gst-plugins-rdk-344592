@@ -675,6 +675,9 @@ gst_dtcp_dec_chain (GstPad * pad, GstBuffer * buf)
   dataLen= GST_BUFFER_SIZE(buf);
 #endif
 
+  //CID 28503: Branch past initialization (PW.BRANCH_PAST_INITIALIZATION)
+  dtcp_result_t retVal;
+  GstBuffer *dtcpDataBuf = NULL;
   if ((0 == dataLen) || (NULL == virtualAddress))
   {
     GST_WARNING_OBJECT (filter, "%s ::The Incoming buffer for Decryption is either NULL or Empty... \n", __FUNCTION__);  //CID:42329 Print_args
@@ -719,7 +722,7 @@ gst_dtcp_dec_chain (GstPad * pad, GstBuffer * buf)
   packet->dataOutPtr = NULL;
   packet->dataOutPhyPtr = NULL;
 
-  dtcp_result_t retVal = DTCPMgrProcessPacket(filter->pDtcpSession, packet);
+  retVal = DTCPMgrProcessPacket(filter->pDtcpSession, packet);
   if(DTCP_SUCCESS != retVal)
   {
     GST_ERROR_OBJECT(filter, "%s::Error while decrypting... \n", __FUNCTION__);
@@ -753,7 +756,7 @@ gst_dtcp_dec_chain (GstPad * pad, GstBuffer * buf)
 
   //no in-place decryption, create a new buffer with decrypted dtcp packet and push it downstream
 #ifdef USE_GST1
-  GstBuffer *dtcpDataBuf = gst_buffer_new_wrapped_full (
+  dtcpDataBuf = gst_buffer_new_wrapped_full (
                               0,
                               packet->dataOutPtr,
                               packet->dataLength,
@@ -762,7 +765,7 @@ gst_dtcp_dec_chain (GstPad * pad, GstBuffer * buf)
                               packet,
                               gst_dtcpdecrypt_buf_delete);
 #else
-  GstBuffer *dtcpDataBuf = gst_buffer_new();
+  dtcpDataBuf = gst_buffer_new();
   GST_BUFFER_DATA(dtcpDataBuf)= packet->dataOutPtr;
   GST_BUFFER_MALLOCDATA(dtcpDataBuf)= packet;
   GST_BUFFER_FREE_FUNC(dtcpDataBuf)= gst_dtcpdecrypt_buf_delete;

@@ -1367,8 +1367,6 @@ static GstFlowReturn gst_http_src_create(GstPushSrc *pushsrc, GstBuffer **outbuf
    {
       if ( !src->m_sessionError )
       {
-         GST_DEBUG_OBJECT(src, "gst_http_src_create: src->m_currBlock %x src->m_currBlockSize %d src->m_currBlockOffset %d", src->m_currBlock, src->m_currBlockSize, src->m_currBlockOffset);
-
          pthread_mutex_lock( &src->m_queueMutex );
          pthread_mutex_lock( &src->m_queueNotFullMutex );
          pthread_mutex_unlock( &src->m_queueMutex );
@@ -1377,6 +1375,7 @@ static GstFlowReturn gst_http_src_create(GstPushSrc *pushsrc, GstBuffer **outbuf
          pthread_mutex_unlock( &src->m_queueNotFullMutex );
 
          pthread_mutex_lock( &src->m_flowTimerMutex );
+         GST_DEBUG_OBJECT(src, "gst_http_src_create: src->m_currBlock %x src->m_currBlockSize %d src->m_currBlockOffset %d", src->m_currBlock, src->m_currBlockSize, src->m_currBlockOffset);//CID 343044, 341574: Data race condition (MISSING_LOCK)
          if ( src->m_currBlock  && ( src->m_currBlockOffset < src->m_currBlockSize ) )
          {
 #ifdef USE_GST1
@@ -1871,11 +1870,14 @@ static size_t gst_http_src_header_callback(char *buffer, size_t size, size_t nit
    if ( src->m_haveHeaders || src->m_haveFirstData )
    {
       gboolean trailerOfInterest= FALSE;
-      gchar *trailer;
+      gchar *trailer = NULL;
       gint trailerDataLen= len;
       gboolean posted;
-      
-      trailer= g_strstr_len(buffer,len,":");
+      //CID 18723: Dereference after null check
+      if(buffer != NULL)
+      {
+          trailer= g_strstr_len(buffer,len,":");
+      }
       if ( trailer )
       {
          ++trailer;;
@@ -1970,6 +1972,12 @@ static size_t gst_http_src_header_callback(char *buffer, size_t size, size_t nit
          gst_element_post_message(GST_ELEMENT(src),
                                   gst_message_new_duration(GST_OBJECT(src), GST_FORMAT_BYTES, src->m_contentSize));
       }
+   }
+
+   //CID 192703: Dereference before null check (REVERSE_INULL)
+   if(buffer == NULL)
+   {
+      return -1;
    }
 
    if ( g_strstr_len(buffer, len, "Content-Type:") != NULL )

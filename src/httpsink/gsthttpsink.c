@@ -449,11 +449,13 @@ void onError (GstHttpSink *sink, int err_code, char* err_string)
 
 	if (GST_MESSAGE_TYPE (message) != GST_MESSAGE_ERROR) {
 		GST_ERROR ("Bus message type failed");
+		gst_message_unref(message);//CID 320415: Resource leak (RESOURCE_LEAK)
 		goto done;
 	}
 
 	if (GST_MESSAGE_SRC (message) == NULL) {
 		GST_ERROR ("Bus message src not found");
+		gst_message_unref(message);//CID 320415: Resource leak (RESOURCE_LEAK)
 		goto done;
 	}
 
@@ -581,7 +583,15 @@ gst_http_sink_render (GstBaseSink * sink, GstBuffer * buf)
 				ERR_CHK(rc);
 				goto error;
 			}
-			len = rc;
+			//CID 314059: Out-of-bounds access (OVERRUN)
+			if (rc > DATA_BUFFER_SIZE)
+			{
+				len = DATA_BUFFER_SIZE;
+			}
+			else
+			{
+				len = rc;
+			}
 #else
 			rc = sprintf_s(data, DATA_BUFFER_SIZE, "%X\r\n", buf->size);
 			if(rc < EOK)
@@ -589,7 +599,15 @@ gst_http_sink_render (GstBaseSink * sink, GstBuffer * buf)
 				ERR_CHK(rc);
 				goto error;
 			}
-			len = rc;
+			//CID 314059: Out-of-bounds access (OVERRUN)
+			if (rc > DATA_BUFFER_SIZE)
+			{
+				len = DATA_BUFFER_SIZE;
+			}
+			else
+			{
+				len = rc;
+			}
 #endif
 			struct timeval time;
 			gettimeofday( &time, NULL );
@@ -626,7 +644,15 @@ gst_http_sink_render (GstBaseSink * sink, GstBuffer * buf)
 				ERR_CHK(rc);
 				goto error;
 			}
-			len = rc;
+			//CID 314059: Out-of-bounds access (OVERRUN)
+			if (rc > DATA_BUFFER_SIZE)
+			{
+				len = DATA_BUFFER_SIZE;
+			}
+			else
+			{
+				len = rc;
+			}
 			sockRet = send(fd, data, len, 0);
 			if(sockRet == -1)
 			{
