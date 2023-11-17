@@ -1840,6 +1840,10 @@ static int gst_http_src_progress_callback(void *clientp, double dltotal, double 
 
 static size_t gst_http_src_header_callback(char *buffer, size_t size, size_t nitems, void *userData)
 {
+   if(buffer == NULL)
+   {
+     return -1;
+   }
    int len= size*nitems;
    GstHttpSrc *src;
    GstBaseSrc *basesrc;
@@ -2041,16 +2045,13 @@ static size_t gst_http_src_header_callback(char *buffer, size_t size, size_t nit
       }
    }
 
-   if(buffer != NULL)
+   if ( strncmp( buffer, "PresentationTimeStamps.ochn.org:", 32 ) == 0 )
    {
-      if ( strncmp( buffer, "PresentationTimeStamps.ochn.org:", 32 ) == 0 )
+      gulong startPTS = 0, endPTS = 0;
+      if ( sscanf(&buffer[33], "startPTS=%08lx endPTS=%08lx", &startPTS, &endPTS) == 2 )
       {
-         gulong startPTS = 0, endPTS = 0;
-         if ( sscanf(&buffer[33], "startPTS=%08lx endPTS=%08lx", &startPTS, &endPTS) == 2 )
-         {
-            src->m_startPTS= startPTS;
-            src->m_endPTS= endPTS;
-         }
+         src->m_startPTS= startPTS;
+         src->m_endPTS= endPTS;
       }
    }   //CID:18723 - forward null 
 
@@ -2240,7 +2241,9 @@ static size_t gst_http_src_data_received(void *ptr, size_t size, size_t nmemb, v
          }
          if ( src->m_readDelay )
          {
+            pthread_mutex_unlock( &src->m_flowTimerMutex );
             usleep( src->m_readDelay );
+            pthread_mutex_lock( &src->m_flowTimerMutex );
          }
       }
       #endif      

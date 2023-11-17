@@ -521,20 +521,7 @@ gst_dtcp_enc_init (GstDtcpEnc * filter,
 
 static unsigned char gst_dtcp_enc_get_emi(unsigned char cci)
 {
-  unsigned char emi = 0;
-  switch(cci & 0x03)
-  {
-	case 0x00: emi = 0x00; //Copy-Free
-	  break;
-	case 0x01: emi = 0x04; //Copy-No-More
-	  break;
-	case 0x02: emi = 0x0A; //Copy-One-Generation
-	  break;
-	case 0x03: emi = 0x0C; //Copy-Never
-	  break;
-	default: emi=0x00;	
-  }
-  emi = 0x04; //Setting EMI to Copy-No-More for all contents.
+  unsigned char emi = 0x04; // Always set EMI to Copy-No-More
   return emi;
 }
 

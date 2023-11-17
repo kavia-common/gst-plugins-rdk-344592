@@ -274,7 +274,10 @@ gst_rbifilter_init (GstRBIFilter * rbifilter, GstRBIFilterClass * g_class)
   rbifilter->condNotEmpty= g_cond_new();
   rbifilter->lockItems= g_mutex_new();
   #endif
+
+  g_mutex_lock(&rbifilter->lockItems);
   rbifilter->pendingItems= NULL;
+  g_mutex_unlock(&rbifilter->lockItems);
 
   rbifilter->playing = FALSE;
   rbifilter->inserting = FALSE;

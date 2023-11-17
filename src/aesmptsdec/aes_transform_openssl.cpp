@@ -24,6 +24,7 @@
 #endif
 aes_transform_openssl::aes_transform_openssl(aes_mode mode): aes_transform_iface(mode)
 {
+    m_operation = op_type_t::ENCRYPT;
     m_mode = mode;
     m_ctx = EVP_CIPHER_CTX_new();
     TRACE("%s: constructor\n", __func__);
@@ -132,7 +133,13 @@ int aes_transform_openssl::configure(const op_type_t operation, const param_arra
             ret = -1;
         }
     }
-    EVP_CIPHER_CTX_set_padding(m_ctx, 0); //TODO: Is this relevant for encrypt operations?
+
+    if(1 != EVP_CIPHER_CTX_set_padding(m_ctx, 0))
+    {
+        ERROR("%s: failed to set openssl padding.\n", __func__);
+        ERR_print_errors_fp(stdout);
+        ret = -1;
+    }
     return ret;
 }
 

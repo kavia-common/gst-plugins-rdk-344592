@@ -43,7 +43,7 @@ static std::size_t get_cipher_block_size(aes_mode mode)
     return size;
 }
 
-scte52_processor::scte52_processor(aes_mode mode): m_mode(mode)
+scte52_processor::scte52_processor(aes_mode mode): m_mode(mode), m_cipher_block_size(0)
 {
     INFO("Constructing scte52_processor\n");
     if(AES_MODE_MAX <= mode)
